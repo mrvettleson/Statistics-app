@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}College Statistics Helper{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <div>
+                <h1>College Statistics Helper</h1>
+                <p class="subtitle">FastAPI + Jinja2 statistics tools for browser-based coursework.</p>
+            </div>
+            <nav class="main-nav">
+                <a href="/?sid={{ request.state.session_id }}">Home</a>
+                <a href="/data/view?sid={{ request.state.session_id }}">Uploaded Data</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container page-shell">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

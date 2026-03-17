@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Uploaded Data · College Statistics Helper{% endblock %}
+{% block content %}
+<section class="panel-section">
+    <div class="section-header">
+        <h2>Uploaded dataset</h2>
+        <p>Preview the current session data, remove unwanted rows or columns, and then run chart or inference tools on the cleaned dataset.</p>
+    </div>
+    {% if error %}
+    <div class="message error">{{ error }}</div>
+    {% endif %}
+    {% if success %}
+    <div class="message success">{{ success }}</div>
+    {% endif %}
+
+    {% if has_data %}
+    <div class="stats-strip">
+        <div class="stat-box">
+            <span class="stat-label">Rows</span>
+            <strong>{{ total_rows }}</strong>
+        </div>
+        <div class="stat-box">
+            <span class="stat-label">Columns</span>
+            <strong>{{ columns|length }}</strong>
+        </div>
+    </div>
+
+    <div class="table-card">
+        <h3>Column names and data types</h3>
+        <div class="simple-table-wrapper narrow">
+            <table class="simple-table">
+                <thead>
+                    <tr>
+                        <th>Column</th>
+                        <th>Data type</th>
+                        <th>Delete</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for column_name, dtype in dtypes %}
+                    <tr>
+                        <td>{{ column_name }}</td>
+                        <td>{{ dtype }}</td>
+                        <td>
+                            <form action="/data/delete-column?sid={{ request.state.session_id }}" method="post">
+                                <input type="hidden" name="column_name" value="{{ column_name }}">
+                                <button type="submit" class="danger-button">Delete column</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="table-card">
+        <h3>Scrollable data preview</h3>
+        {% if truncated %}
+        <p class="helper-text">Showing the first 200 rows for performance. Analyses still use the full cleaned dataset.</p>
+        {% endif %}
+        <div class="data-table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        {% for header in table_headers %}
+                        <th>{{ header }}</th>
+                        {% endfor %}
+                        <th>Delete row</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in table_rows %}
+                    <tr>
+                        {% for header in table_headers %}
+                        <td>{{ row[header] }}</td>
+                        {% endfor %}
+                        <td>
+                            <form action="/data/delete-row?sid={{ request.state.session_id }}" method="post">
+                                <input type="hidden" name="row_index" value="{{ row['_row'] }}">
+                                <button type="submit" class="danger-button">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="message">Upload a CSV on the home page to activate data tools.</div>
+    {% endif %}
+</section>
+
+{% if has_data %}
+{% for section in sections %}
+<section id="{{ section.id }}" class="panel-section">
+    <div class="section-header">
+        <h2>{{ section.title }}</h2>
+        <p>{{ section.description }}</p>
+    </div>
+    <div class="card-grid">
+        {% for card in section.cards %}
+        <article class="tool-card">
+            <h3>{{ card.title }}</h3>
+            <p>{{ card.description }}</p>
+            <form class="tool-form" action="{{ card.action }}?sid={{ request.state.session_id }}" method="post">
+                <label>Tool
+                    <select name="analysis" required>
+                        {% for value, label in card.analysis_options %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                {% for field in card.fields %}
+                    {% if field.type == 'select-column' %}
+                    <label>{{ field.label }}
+                        <select name="{{ field.name }}" {% if field.required %}required{% endif %}>
+                            <option value="">Select column</option>
+                            {% for column_name in columns %}
+                            <option value="{{ column_name }}">{{ column_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% elif field.type == 'select-multiple-column' %}
+                    <label>{{ field.label }}
+                        <select name="{{ field.name }}" multiple size="6" {% if field.required %}required{% endif %}>
+                            {% for column_name in columns %}
+                            <option value="{{ column_name }}">{{ column_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% elif field.type == 'textarea' %}
+                    <label>{{ field.label }}
+                        <textarea name="{{ field.name }}" placeholder="{{ field.placeholder or '' }}">{{ field.value or '' }}</textarea>
+                    </label>
+                    {% elif field.type == 'select' %}
+                    <label>{{ field.label }}
+                        <select name="{{ field.name }}">
+                            {% for value, label in field.options %}
+                            <option value="{{ value }}" {% if field.value == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% else %}
+                    <label>{{ field.label }}
+                        <input type="{{ field.type }}" name="{{ field.name }}" step="{{ field.step or 'any' }}" value="{{ field.value or '' }}" placeholder="{{ field.placeholder or '' }}" {% if field.required %}required{% endif %}>
+                    </label>
+                    {% endif %}
+                {% endfor %}
+                <button type="submit">Run analysis</button>
+            </form>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

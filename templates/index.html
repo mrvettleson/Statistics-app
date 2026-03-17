@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Home · College Statistics Helper{% endblock %}
+{% block content %}
+<section class="hero-card">
+    <div>
+        <h2>Upload a CSV and start analyzing</h2>
+        <p>Use the data tools for charts, descriptive statistics, regression, paired tests, and ANOVA. Manual-entry calculators for probability and inference are below.</p>
+        {% if has_data %}
+        <p class="status-chip success">Current session data: {{ row_count }} rows × {{ column_count }} columns</p>
+        {% else %}
+        <p class="status-chip">No CSV uploaded yet.</p>
+        {% endif %}
+    </div>
+    <form class="upload-form" action="/data/upload?sid={{ request.state.session_id }}" method="post" enctype="multipart/form-data">
+        <label for="csv_file">CSV file</label>
+        <input id="csv_file" name="csv_file" type="file" accept=".csv" required>
+        <button type="submit">Upload CSV</button>
+    </form>
+</section>
+
+{% if has_data %}
+<section class="panel-section">
+    <div class="section-header">
+        <h2>Uploaded dataset ready</h2>
+        <p>Open the data view to inspect rows, delete rows or columns, and run chart or data-based analyses on the cleaned table.</p>
+    </div>
+    <a class="button-link" href="/data/view?sid={{ request.state.session_id }}">Open uploaded data tools</a>
+</section>
+{% endif %}
+
+{% for section in manual_sections %}
+<section id="{{ section.id }}" class="panel-section">
+    <div class="section-header">
+        <h2>{{ section.title }}</h2>
+        <p>{{ section.description }}</p>
+    </div>
+    <div class="card-grid">
+        {% for card in section.cards %}
+        <article class="tool-card">
+            <h3>{{ card.title }}</h3>
+            <p>{{ card.description }}</p>
+            <form class="tool-form" action="{{ card.action }}?sid={{ request.state.session_id }}" method="post">
+                <label>Tool
+                    <select name="analysis" required>
+                        {% for value, label in card.analysis_options %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                {% for field in card.fields %}
+                    {% if field.type == 'textarea' %}
+                    <label>{{ field.label }}
+                        <textarea name="{{ field.name }}" placeholder="{{ field.placeholder or '' }}">{{ field.value or '' }}</textarea>
+                    </label>
+                    {% elif field.type == 'select' %}
+                    <label>{{ field.label }}
+                        <select name="{{ field.name }}">
+                            {% for value, label in field.options %}
+                            <option value="{{ value }}" {% if field.value == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% else %}
+                    <label>{{ field.label }}
+                        <input
+                            type="{{ field.type }}"
+                            name="{{ field.name }}"
+                            step="{{ field.step or 'any' }}"
+                            value="{{ field.value or '' }}"
+                            placeholder="{{ field.placeholder or '' }}"
+                            {% if field.required %}required{% endif %}
+                        >
+                    </label>
+                    {% endif %}
+                {% endfor %}
+                <button type="submit">Run analysis</button>
+            </form>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endfor %}
+{% endblock %}

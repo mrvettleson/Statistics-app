@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Results · College Statistics Helper{% endblock %}
+{% block content %}
+<section class="panel-section">
+    <div class="section-header">
+        <h2>{{ title }}</h2>
+        {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    </div>
+
+    {% if error %}
+    <div class="message error">{{ error }}</div>
+    <a class="button-link" href="javascript:history.back()">Go back</a>
+    <a class="button-link secondary" href="/?sid={{ request.state.session_id }}">Home</a>
+    {% else %}
+        {% if hypothesis %}
+        <div class="hypothesis-card">
+            <h3>Hypotheses</h3>
+            <p><strong>{{ hypothesis.h0 }}</strong></p>
+            <p><strong>{{ hypothesis.h1 }}</strong></p>
+        </div>
+        {% endif %}
+
+        {% if formula %}
+        <div class="formula-box">
+            <h3>Method</h3>
+            <p>{{ formula }}</p>
+        </div>
+        {% endif %}
+
+        {% if summary_items %}
+        <div class="summary-grid">
+            {% for label, value in summary_items %}
+            <div class="summary-item">
+                <span>{{ label }}</span>
+                <strong>{{ value }}</strong>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if interpretation %}
+        <div class="message success">
+            <strong>Interpretation:</strong> {{ interpretation }}
+        </div>
+        {% endif %}
+
+        {% if tables %}
+            {% for table in tables %}
+            <div class="table-card">
+                <h3>{{ table.title }}</h3>
+                <div class="simple-table-wrapper">
+                    <table class="simple-table">
+                        <thead>
+                            <tr>
+                                {% for header in table.headers %}
+                                <th>{{ header }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in table.rows %}
+                            <tr>
+                                {% for cell in row %}
+                                <td>{{ cell }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if plot_html %}
+        <div class="chart-card">
+            <h3>Interactive chart</h3>
+            {{ plot_html|safe }}
+        </div>
+        {% endif %}
+
+        <div class="actions-row">
+            <a class="button-link" href="javascript:history.back()">Back</a>
+            <a class="button-link secondary" href="/?sid={{ request.state.session_id }}">Home</a>
+            <a class="button-link secondary" href="/data/view?sid={{ request.state.session_id }}">Uploaded data</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
